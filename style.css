@@ -1,0 +1,239 @@
+
+/* General page styling */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f5f7fb;
+    color: #333333;
+    line-height: 1.6;
+}
+
+/* Navigation bar */
+header {
+    background-color: #315c4c;
+    color: white;
+    padding: 20px 8%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+header h1 {
+    font-size: 28px;
+}
+
+nav a {
+    color: white;
+    text-decoration: none;
+    margin-left: 25px;
+    font-size: 16px;
+}
+
+nav a:hover {
+    color: #c5e3d0;
+}
+
+/* Homepage section */
+#home {
+    text-align: center;
+    padding: 100px 20px;
+    background-color: #e5f0e9;
+}
+
+#home h2 {
+    font-size: 42px;
+    color: #315c4c;
+    margin-bottom: 20px;
+    font-weight: bold;
+}
+
+#home p {
+    font-size: 18px;
+    margin-bottom: 25px;
+}
+
+/* Get Started button */
+button {
+    background-color: #315c4c;
+    color: white;
+    border: none;
+    padding: 12px 28px;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: 0.3s ease;
+}
+
+button:hover {
+    background-color: #244537;
+    transform: scale(1.05);
+}
+
+/* About section */
+#about {
+    padding: 60px 8%;
+    text-align: center;
+}
+
+#about h2 {
+    color: #315c4c;
+    margin-bottom: 20px;
+}
+
+/* Features section */
+#features {
+    padding: 60px 8%;
+    text-align: center;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 20px;
+}
+
+#features h2 {
+    color: #315c4c;
+    margin-bottom: 20px;
+    width: 100%;
+}
+
+#features div {
+    background-color: white;
+    padding: 25px;
+    margin: 15px;
+    flex: 1;
+    min-width: 200px;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    transition: 0.3s ease;
+}
+
+#features div:hover {
+    transform: translateY(-5px);
+}
+
+/* Footer */
+footer {
+    background-color: #315c4c;
+    color: white;
+    text-align: center;
+    padding: 20px;
+}
+
+/* Responsive layout for smaller screens */
+@media (max-width: 600px) {
+    header {
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    nav a {
+        margin: 0 8px;
+    }
+
+    #home h2 {
+        font-size: 30px;
+    }
+
+    #features {
+        flex-direction: column;
+    }
+}
+
+
+/* Dashboard layout */
+.dashboard {
+    padding: 40px 8%;
+    min-height: 70vh;
+}
+
+/* Dashboard welcome section */
+.dashboard-welcome {
+    margin-bottom: 35px;
+}
+
+.dashboard-welcome h2 {
+    color: #315c4c;
+    font-size: 30px;
+    margin-bottom: 10px;
+}
+
+/* Financial summary cards */
+.summary-cards {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 40px;
+}
+
+.summary-card {
+    background-color: white;
+    flex: 1;
+    min-width: 200px;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.summary-card h3 {
+    color: #666666;
+    margin-bottom: 15px;
+}
+
+.summary-card p {
+    color: #315c4c;
+    font-size: 26px;
+    font-weight: bold;
+}
+
+/* Recent expenses section */
+.expense-section {
+    background-color: white;
+    padding: 30px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.expense-section h2 {
+    color: #315c4c;
+    margin-bottom: 15px;
+}
+
+
+/* Expense form styling */
+#expenseForm {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 500px;
+    margin-top: 20px;
+}
+
+#expenseForm label {
+    font-weight: bold;
+    color: #315c4c;
+}
+
+#expenseForm input,
+#expenseForm select {
+    padding: 12px;
+    border: 1px solid #cccccc;
+    border-radius: 8px;
+    font-size: 15px;
+    width: 100%;
+}
+
+#expenseForm input:focus,
+#expenseForm select:focus {
+    outline: none;
+    border-color: #315c4c;
+}
+
+#expenseForm button {
+    margin-top: 10px;
+    width: fit-content;
+}
