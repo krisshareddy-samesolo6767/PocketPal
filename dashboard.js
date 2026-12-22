@@ -1,3 +1,18 @@
+// ======================================
+// 0. FIRESTORE SETUP
+// ======================================
+
+// TEMPORARY: test user until login is ready.
+// After login is done, replace this with the logged-in user's uid
+// (firebase.auth().currentUser.uid).
+const userId = "testUser";
+
+// Firestore structure:
+// users/{userId}                 -> stores monthlyBudget
+// users/{userId}/expenses/{id}   -> stores each expense
+const userRef = db.collection("users").doc(userId);
+const expensesRef = userRef.collection("expenses");
+
 
 // ======================================
 // 1. GET HTML ELEMENTS
@@ -28,18 +43,58 @@ const summaryCards = document.querySelectorAll(".summary-card");
 // 2. STARTING VALUES
 // ======================================
 
-// Starting monthly budget
+// Default monthly budget (used if the user has not set one yet)
 let monthlyBudget = 1000;
 
-// Starting total expenses
+// Total of all expenses
 let totalExpenses = 0;
 
-// Store expense records
+// Expense records loaded from Firestore
 let expenses = [];
 
 
 // ======================================
-// 3. UPDATE DASHBOARD
+// 3. LOAD DATA FROM FIRESTORE
+// ======================================
+
+async function loadData() {
+
+    try {
+        // Load the monthly budget
+        const userDoc = await userRef.get();
+
+        if (userDoc.exists && userDoc.data().monthlyBudget) {
+            monthlyBudget = userDoc.data().monthlyBudget;
+        }
+
+        // Load expenses, newest first
+        const snapshot = await expensesRef
+            .orderBy("createdAt", "desc")
+            .get();
+
+        expenses = snapshot.docs.map(function(doc) {
+            return { id: doc.id, ...doc.data() };
+        });
+
+        // Recalculate total expenses
+        totalExpenses = 0;
+        expenses.forEach(function(expense) {
+            totalExpenses += expense.amount;
+        });
+
+        updateDashboard();
+        displayExpenses();
+        displayCategorySummary();
+
+    } catch (error) {
+        console.error("Failed to load data:", error);
+        alert("Failed to load data from the database.");
+    }
+}
+
+
+// ======================================
+// 4. UPDATE DASHBOARD
 // ======================================
 
 function updateDashboard() {
@@ -58,7 +113,7 @@ function updateDashboard() {
 
 
 // ======================================
-// 4. DISPLAY EXPENSES
+// 5. DISPLAY EXPENSES (HISTORY)
 // ======================================
 
 function displayExpenses() {
@@ -71,12 +126,21 @@ function displayExpenses() {
         return;
     }
 
-    expenses.forEach(function(expense, index) {
+    expenses.forEach(function(expense) {
 
         const expenseItem = document.createElement("div");
 
+        // Format the date the expense was added
+        let dateText = "";
+        if (expense.createdAt) {
+            dateText = expense.createdAt
+                .toDate()
+                .toLocaleDateString("en-MY") + " | ";
+        }
+
         const expenseDetails = document.createElement("p");
         expenseDetails.textContent =
+            dateText +
             expense.name + " - RM " +
             expense.amount.toFixed(2) +
             " (" + expense.category + ")";
@@ -85,14 +149,14 @@ function displayExpenses() {
         editButton.textContent = "Edit";
         editButton.type = "button";
         editButton.addEventListener("click", function() {
-            editExpense(index);
+            editExpense(expense);
         });
 
         const deleteButton = document.createElement("button");
         deleteButton.textContent = "Delete";
         deleteButton.type = "button";
         deleteButton.addEventListener("click", function() {
-            deleteExpense(index);
+            deleteExpense(expense);
         });
 
         expenseItem.appendChild(expenseDetails);
@@ -106,7 +170,7 @@ function displayExpenses() {
 
 
 // ======================================
-// 5. DISPLAY SPENDING SUMMARY
+// 6. DISPLAY SPENDING SUMMARY
 // ======================================
 
 function displayCategorySummary() {
@@ -135,11 +199,9 @@ function displayCategorySummary() {
         let categoryTotal = 0;
 
         expenses.forEach(function(expense) {
-
             if (expense.category === category) {
                 categoryTotal += expense.amount;
             }
-
         });
 
         // Calculate percentage of all recorded expenses
@@ -176,10 +238,10 @@ function displayCategorySummary() {
 
 
 // ======================================
-// 6. ADD NEW EXPENSE
+// 7. ADD NEW EXPENSE (SAVE TO FIRESTORE)
 // ======================================
 
-expenseForm.addEventListener("submit", function(event) {
+expenseForm.addEventListener("submit", async function(event) {
 
     event.preventDefault();
 
@@ -194,31 +256,29 @@ expenseForm.addEventListener("submit", function(event) {
         return;
     }
 
-    const newExpense = {
-        name: name,
-        amount: amount,
-        category: category
-    };
+    try {
+        await expensesRef.add({
+            name: name,
+            amount: amount,
+            category: category,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
 
-    expenses.push(newExpense);
+        expenseForm.reset();
+        await loadData();
 
-    totalExpenses += amount;
-
-    updateDashboard();
-    displayExpenses();
-    displayCategorySummary();
-
-    expenseForm.reset();
+    } catch (error) {
+        console.error("Failed to add expense:", error);
+        alert("Failed to add expense.");
+    }
 });
 
 
 // ======================================
-// 7. EDIT EXPENSE
+// 8. EDIT EXPENSE (UPDATE IN FIRESTORE)
 // ======================================
 
-function editExpense(index) {
-
-    const expense = expenses[index];
+async function editExpense(expense) {
 
     const newName = prompt(
         "Enter new expense name:",
@@ -245,39 +305,47 @@ function editExpense(index) {
         return;
     }
 
-    totalExpenses -= expense.amount;
-    totalExpenses += amount;
+    try {
+        await expensesRef.doc(expense.id).update({
+            name: newName.trim(),
+            amount: amount
+        });
 
-    expense.name = newName.trim();
-    expense.amount = amount;
+        await loadData();
 
-    updateDashboard();
-    displayExpenses();
-    displayCategorySummary();
+    } catch (error) {
+        console.error("Failed to edit expense:", error);
+        alert("Failed to edit expense.");
+    }
 }
 
 
 // ======================================
-// 8. DELETE EXPENSE
+// 9. DELETE EXPENSE (REMOVE FROM FIRESTORE)
 // ======================================
 
-function deleteExpense(index) {
+async function deleteExpense(expense) {
 
-    totalExpenses -= expenses[index].amount;
+    if (!confirm("Delete \"" + expense.name + "\"?")) {
+        return;
+    }
 
-    expenses.splice(index, 1);
+    try {
+        await expensesRef.doc(expense.id).delete();
+        await loadData();
 
-    updateDashboard();
-    displayExpenses();
-    displayCategorySummary();
+    } catch (error) {
+        console.error("Failed to delete expense:", error);
+        alert("Failed to delete expense.");
+    }
 }
 
 
 // ======================================
-// 9. UPDATE MONTHLY BUDGET
+// 10. UPDATE MONTHLY BUDGET (SAVE TO FIRESTORE)
 // ======================================
 
-budgetForm.addEventListener("submit", function(event) {
+budgetForm.addEventListener("submit", async function(event) {
 
     event.preventDefault();
 
@@ -288,20 +356,27 @@ budgetForm.addEventListener("submit", function(event) {
         return;
     }
 
-    monthlyBudget = newBudget;
+    try {
+        await userRef.set(
+            { monthlyBudget: newBudget },
+            { merge: true }
+        );
 
-    updateDashboard();
+        monthlyBudget = newBudget;
+        updateDashboard();
+        budgetForm.reset();
 
-    budgetForm.reset();
+        alert("Monthly budget updated successfully!");
 
-    alert("Monthly budget updated successfully!");
+    } catch (error) {
+        console.error("Failed to update budget:", error);
+        alert("Failed to update budget.");
+    }
 });
 
 
 // ======================================
-// 10. INITIAL DASHBOARD DISPLAY
+// 11. INITIAL LOAD
 // ======================================
 
-updateDashboard();
-displayExpenses();
-displayCategorySummary();
+loadData();
