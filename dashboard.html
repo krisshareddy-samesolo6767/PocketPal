@@ -16,10 +16,11 @@
         <nav>
             <a href="index.html">Home</a>
             <a href="dashboard.html">Dashboard</a>
+            <a href="#" id="logoutBtn">Log out</a>
         </nav>
     </header>
 
-    <main class="dashboard">
+    <main class="dashboard" style="display:none">
 
         <!-- Welcome message -->
         <section class="dashboard-welcome">
@@ -119,6 +120,7 @@
     </footer>
 
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script src="firebase-config.js"></script>
     <script src="dashboard.js"></script>
