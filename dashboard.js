@@ -2,16 +2,12 @@
 // 0. FIRESTORE SETUP
 // ======================================
 
-// TEMPORARY: test user until login is ready.
-// After login is done, replace this with the logged-in user's uid
-// (firebase.auth().currentUser.uid).
-const userId = "testUser";
-
 // Firestore structure:
 // users/{userId}                 -> stores monthlyBudget
 // users/{userId}/expenses/{id}   -> stores each expense
-const userRef = db.collection("users").doc(userId);
-const expensesRef = userRef.collection("expenses");
+// Both are set after Firebase confirms who is logged in
+let userRef;
+let expensesRef;
 
 
 // ======================================
@@ -376,7 +372,25 @@ budgetForm.addEventListener("submit", async function(event) {
 
 
 // ======================================
-// 11. INITIAL LOAD
+// 11. AUTHENTICATION AND INITIAL LOAD
 // ======================================
 
-loadData();
+firebase.auth().onAuthStateChanged(function(user) {
+    if (!user) {
+        window.location.replace("login.html");
+        return;
+    }
+    userRef = db.collection("users").doc(user.uid);
+    expensesRef = userRef.collection("expenses");
+    document.querySelector("main").style.display = "";
+    loadData();
+});
+
+document.getElementById("logoutBtn").addEventListener("click", async function(event) {
+    event.preventDefault();
+    try {
+        await firebase.auth().signOut();
+    } catch (error) {
+        alert("Failed to log out. Please try again.");
+    }
+});
