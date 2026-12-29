@@ -11,3 +11,11 @@ const firebaseConfig = {
 // Connect to Firebase and Firestore
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
+
+// On localhost:5000 only, use the emulator (practice copy with fake data).
+// The live site and other ports keep using the real Firebase.
+if ((location.hostname === "localhost" || location.hostname === "127.0.0.1") &&
+    location.port === "5000") {
+    db.useEmulator("127.0.0.1", 8080);
+    firebase.auth().useEmulator("http://127.0.0.1:9099");
+}

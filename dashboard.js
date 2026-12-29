@@ -49,6 +49,53 @@ let totalExpenses = 0;
 let expenses = [];
 
 
+// This month in Malaysia time, e.g. "2026-12"
+function getMonth(date) {
+    const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Kuala_Lumpur",
+        year: "numeric",
+        month: "2-digit"
+    }).formatToParts(date);
+
+    const year = parts.find(function(part) { return part.type === "year"; }).value;
+    const month = parts.find(function(part) { return part.type === "month"; }).value;
+    return year + "-" + month;
+}
+
+function isThisMonth(expense) {
+    return !!expense.createdAt &&
+        getMonth(expense.createdAt.toDate()) === getMonth(new Date());
+}
+
+// Shows the alert saved by the Cloud Function. onSnapshot runs again
+// every time the user's document changes, so no refresh is needed.
+function watchBudgetAlert() {
+    const summarySection = document.querySelector(".summary-cards");
+    if (!summarySection) {
+        console.warn("Budget alert skipped: .summary-cards not found.");
+        return;
+    }
+
+    const alertBox = document.createElement("p");
+    alertBox.setAttribute("role", "alert");
+    alertBox.style.fontWeight = "bold";
+    alertBox.style.marginBottom = "20px";
+    summarySection.before(alertBox);
+
+    const colors = { ok: "#315c4c", warning: "#b45309", exceeded: "#b91c1c" };
+
+    userRef.onSnapshot(function(doc) {
+        const budgetAlert = doc.exists && doc.data().budgetAlert;
+        const current = budgetAlert && budgetAlert.month === getMonth(new Date());
+
+        alertBox.textContent = current ? budgetAlert.message : "";
+        alertBox.style.color = current ? colors[budgetAlert.status] : "";
+    }, function(error) {
+        console.error("Failed to watch budget alert:", error);
+    });
+}
+
+
 // ======================================
 // 3. LOAD DATA FROM FIRESTORE
 // ======================================
@@ -72,9 +119,9 @@ async function loadData() {
             return { id: doc.id, ...doc.data() };
         });
 
-        // Recalculate total expenses
+        // Recalculate total expenses (this month only)
         totalExpenses = 0;
-        expenses.forEach(function(expense) {
+        expenses.filter(isThisMonth).forEach(function(expense) {
             totalExpenses += expense.amount;
         });
 
@@ -194,7 +241,7 @@ function displayCategorySummary() {
 
         let categoryTotal = 0;
 
-        expenses.forEach(function(expense) {
+        expenses.filter(isThisMonth).forEach(function(expense) {
             if (expense.category === category) {
                 categoryTotal += expense.amount;
             }
@@ -384,6 +431,7 @@ firebase.auth().onAuthStateChanged(function(user) {
     expensesRef = userRef.collection("expenses");
     document.querySelector("main").style.display = "";
     loadData();
+    watchBudgetAlert();
 });
 
 document.getElementById("logoutBtn").addEventListener("click", async function(event) {
