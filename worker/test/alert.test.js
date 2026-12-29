@@ -1,30 +1,25 @@
 // Tests for the calculation. Run with: npm test
 
-const test = require("node:test");
-const assert = require("node:assert");
-const { getMonth, getMonthRange, calculateAlert } = require("./alert");
+import test from "node:test";
+import assert from "node:assert";
+import { getMonth, getMonthRange, calculateAlert } from "../src/alert.js";
 
 function status(amounts, budget) {
     return calculateAlert(amounts, budget, "2026-12").status;
 }
 
-test("79% is ok", function () {
-    assert.strictEqual(status([790], 1000), "ok");
+test("RM500 budget: 395 ok, 400 and 500 warning, 501 exceeded", function () {
+    assert.strictEqual(status([395], 500), "ok");
+    assert.strictEqual(status([400], 500), "warning");
+    assert.strictEqual(status([500], 500), "warning");
+    assert.strictEqual(status([501], 500), "exceeded");
 });
 
 test("just under 80% is still ok", function () {
     assert.strictEqual(status([799.99], 1000), "ok");
 });
 
-test("80% is warning", function () {
-    assert.strictEqual(status([800], 1000), "warning");
-});
-
-test("100% is warning", function () {
-    assert.strictEqual(status([1000], 1000), "warning");
-});
-
-test("over 100% is exceeded", function () {
+test("just over 100% is exceeded", function () {
     assert.strictEqual(status([1000.01], 1000), "exceeded");
 });
 

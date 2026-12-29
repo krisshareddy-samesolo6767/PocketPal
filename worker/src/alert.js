@@ -1,12 +1,12 @@
-// The budget calculation only. No Firebase code here,
+// The budget calculation only. No Firebase or Cloudflare code here,
 // so it is easy to test and change.
 
-const DEFAULT_BUDGET = 1000;       // same as dashboard.js
-const WARNING_PERCENT = 80;
-const TIME_ZONE = "Asia/Kuala_Lumpur";
+export const DEFAULT_BUDGET = 1000;       // same as dashboard.js
+export const WARNING_PERCENT = 80;
+export const TIME_ZONE = "Asia/Kuala_Lumpur";
 
 // The month of a date in Malaysia time, e.g. "2026-12"
-function getMonth(date) {
+export function getMonth(date) {
     const parts = new Intl.DateTimeFormat("en-US", {
         timeZone: TIME_ZONE,
         year: "numeric",
@@ -19,7 +19,7 @@ function getMonth(date) {
 }
 
 // First moment of this month and of next month, in Malaysia time
-function getMonthRange(now) {
+export function getMonthRange(now) {
     const [year, month] = getMonth(now).split("-").map(Number);
     const nextYear = month === 12 ? year + 1 : year;
     const nextMonth = month === 12 ? 1 : month + 1;
@@ -33,7 +33,7 @@ function getMonthRange(now) {
 }
 
 // Adds up the amounts and compares the total with the budget
-function calculateAlert(amounts, monthlyBudget, month) {
+export function calculateAlert(amounts, monthlyBudget, month) {
     const budget = Number.isFinite(monthlyBudget) && monthlyBudget > 0
         ? monthlyBudget
         : DEFAULT_BUDGET;
@@ -67,5 +67,3 @@ function calculateAlert(amounts, monthlyBudget, month) {
 
     return { status: status, message: message, month: month };
 }
-
-module.exports = { getMonth, getMonthRange, calculateAlert };

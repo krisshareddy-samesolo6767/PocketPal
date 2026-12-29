@@ -1,0 +1,19 @@
+{
+    "name": "pocketpal-budget-alert",
+    "description": "PocketPal spending alert (Cloudflare Worker)",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "test": "node --test \"test/*.test.js\"",
+        "dev": "wrangler dev src/dev.js --ip 127.0.0.1 --port 8787",
+        "check": "node scripts/check-emulator.js",
+        "add-last-month": "node scripts/add-last-month.js",
+        "deploy": "wrangler deploy"
+    },
+    "dependencies": {
+        "jose": "^6.3.1"
+    },
+    "devDependencies": {
+        "wrangler": "^4.177.0"
+    }
+}

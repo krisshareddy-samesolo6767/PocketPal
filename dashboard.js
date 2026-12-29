@@ -67,32 +67,58 @@ function isThisMonth(expense) {
         getMonth(expense.createdAt.toDate()) === getMonth(new Date());
 }
 
-// Shows the alert saved by the Cloud Function. onSnapshot runs again
-// every time the user's document changes, so no refresh is needed.
-function watchBudgetAlert() {
-    const summarySection = document.querySelector(".summary-cards");
-    if (!summarySection) {
-        console.warn("Budget alert skipped: .summary-cards not found.");
-        return;
-    }
+// The Cloudflare Worker: local one when testing, live one otherwise
+const WORKER_URL = location.port === "5000" &&
+    (location.hostname === "localhost" || location.hostname === "127.0.0.1")
+    ? "http://127.0.0.1:8787/"
+    : "https://pocketpal-budget-alert.pocketpal-team.workers.dev/";
 
-    const alertBox = document.createElement("p");
+// The alert message goes above the summary cards.
+// If the cards are not on the page, there is no alert (and no crash).
+let alertBox = null;
+const summarySection = document.querySelector(".summary-cards");
+
+if (summarySection) {
+    alertBox = document.createElement("p");
     alertBox.setAttribute("role", "alert");
     alertBox.style.fontWeight = "bold";
     alertBox.style.marginBottom = "20px";
     summarySection.before(alertBox);
+} else {
+    console.warn("Budget alert skipped: .summary-cards not found.");
+}
 
+// Each check gets a number, so an old slow answer cannot replace a newer one
+let latestCheck = 0;
+
+async function checkBudget() {
+    if (!alertBox) {
+        return;
+    }
+
+    const myCheck = ++latestCheck;
     const colors = { ok: "#315c4c", warning: "#b45309", exceeded: "#b91c1c" };
 
-    userRef.onSnapshot(function(doc) {
-        const budgetAlert = doc.exists && doc.data().budgetAlert;
-        const current = budgetAlert && budgetAlert.month === getMonth(new Date());
+    try {
+        const token = await firebase.auth().currentUser.getIdToken();
+        const response = await fetch(WORKER_URL, {
+            headers: { Authorization: "Bearer " + token }
+        });
+        if (!response.ok) {
+            throw new Error("Worker answered " + response.status);
+        }
+        const result = await response.json();
 
-        alertBox.textContent = current ? budgetAlert.message : "";
-        alertBox.style.color = current ? colors[budgetAlert.status] : "";
-    }, function(error) {
-        console.error("Failed to watch budget alert:", error);
-    });
+        if (myCheck !== latestCheck) return;   // a newer check exists
+        alertBox.textContent = result.message;
+        alertBox.style.color = colors[result.status];
+
+    } catch (error) {
+        if (myCheck !== latestCheck) return;
+        console.warn("Budget check failed:", error);
+        alertBox.textContent = "Budget alert is not available right now.";
+        alertBox.style.color = "#666";
+    }
 }
 
 
@@ -101,6 +127,9 @@ function watchBudgetAlert() {
 // ======================================
 
 async function loadData() {
+
+    // Ask the Worker for the alert. No "await", so the dashboard does not wait.
+    checkBudget();
 
     try {
         // Load the monthly budget
@@ -407,6 +436,7 @@ budgetForm.addEventListener("submit", async function(event) {
 
         monthlyBudget = newBudget;
         updateDashboard();
+        checkBudget();
         budgetForm.reset();
 
         alert("Monthly budget updated successfully!");
@@ -431,7 +461,6 @@ firebase.auth().onAuthStateChanged(function(user) {
     expensesRef = userRef.collection("expenses");
     document.querySelector("main").style.display = "";
     loadData();
-    watchBudgetAlert();
 });
 
 document.getElementById("logoutBtn").addEventListener("click", async function(event) {
