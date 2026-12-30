@@ -49,11 +49,87 @@ let totalExpenses = 0;
 let expenses = [];
 
 
+// This month in Malaysia time, e.g. "2026-12"
+function getMonth(date) {
+    const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Kuala_Lumpur",
+        year: "numeric",
+        month: "2-digit"
+    }).formatToParts(date);
+
+    const year = parts.find(function(part) { return part.type === "year"; }).value;
+    const month = parts.find(function(part) { return part.type === "month"; }).value;
+    return year + "-" + month;
+}
+
+function isThisMonth(expense) {
+    return !!expense.createdAt &&
+        getMonth(expense.createdAt.toDate()) === getMonth(new Date());
+}
+
+// The Cloudflare Worker: local one when testing, live one otherwise
+const WORKER_URL = location.port === "5000" &&
+    (location.hostname === "localhost" || location.hostname === "127.0.0.1")
+    ? "http://127.0.0.1:8787/"
+    : "https://pocketpal-budget-alert.pocketpal-team.workers.dev/";
+
+// The alert message goes above the summary cards.
+// If the cards are not on the page, there is no alert (and no crash).
+let alertBox = null;
+const summarySection = document.querySelector(".summary-cards");
+
+if (summarySection) {
+    alertBox = document.createElement("p");
+    alertBox.setAttribute("role", "alert");
+    alertBox.style.fontWeight = "bold";
+    alertBox.style.marginBottom = "20px";
+    summarySection.before(alertBox);
+} else {
+    console.warn("Budget alert skipped: .summary-cards not found.");
+}
+
+// Each check gets a number, so an old slow answer cannot replace a newer one
+let latestCheck = 0;
+
+async function checkBudget() {
+    if (!alertBox) {
+        return;
+    }
+
+    const myCheck = ++latestCheck;
+    const colors = { ok: "#315c4c", warning: "#b45309", exceeded: "#b91c1c" };
+
+    try {
+        const token = await firebase.auth().currentUser.getIdToken();
+        const response = await fetch(WORKER_URL, {
+            headers: { Authorization: "Bearer " + token }
+        });
+        if (!response.ok) {
+            throw new Error("Worker answered " + response.status);
+        }
+        const result = await response.json();
+
+        if (myCheck !== latestCheck) return;   // a newer check exists
+        alertBox.textContent = result.message;
+        alertBox.style.color = colors[result.status];
+
+    } catch (error) {
+        if (myCheck !== latestCheck) return;
+        console.warn("Budget check failed:", error);
+        alertBox.textContent = "Budget alert is not available right now.";
+        alertBox.style.color = "#666";
+    }
+}
+
+
 // ======================================
 // 3. LOAD DATA FROM FIRESTORE
 // ======================================
 
 async function loadData() {
+
+    // Ask the Worker for the alert. No "await", so the dashboard does not wait.
+    checkBudget();
 
     try {
         // Load the monthly budget
@@ -72,9 +148,9 @@ async function loadData() {
             return { id: doc.id, ...doc.data() };
         });
 
-        // Recalculate total expenses
+        // Recalculate total expenses (this month only)
         totalExpenses = 0;
-        expenses.forEach(function(expense) {
+        expenses.filter(isThisMonth).forEach(function(expense) {
             totalExpenses += expense.amount;
         });
 
@@ -194,7 +270,7 @@ function displayCategorySummary() {
 
         let categoryTotal = 0;
 
-        expenses.forEach(function(expense) {
+        expenses.filter(isThisMonth).forEach(function(expense) {
             if (expense.category === category) {
                 categoryTotal += expense.amount;
             }
@@ -360,6 +436,7 @@ budgetForm.addEventListener("submit", async function(event) {
 
         monthlyBudget = newBudget;
         updateDashboard();
+        checkBudget();
         budgetForm.reset();
 
         alert("Monthly budget updated successfully!");

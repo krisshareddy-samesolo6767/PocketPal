@@ -1,0 +1,17 @@
+// Settings for the Cloudflare Worker. No passwords or tokens here.
+{
+    "$schema": "node_modules/wrangler/config-schema.json",
+    "name": "pocketpal-budget-alert",
+    "main": "src/index.js",          // the live code (not dev.js)
+    "compatibility_date": "2026-12-01",
+    "workers_dev": true,
+    "preview_urls": false,
+    "observability": {
+        "enabled": true,             // Workers Logs
+        "logs": {
+            // Only our own log lines. The automatic request logs are off,
+            // so request headers (with the token) are never stored.
+            "invocation_logs": false
+        }
+    }
+}
